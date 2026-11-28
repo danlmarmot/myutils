@@ -271,20 +271,15 @@ def get_finder_tags_with_prefix(file_path: Path, prefix: str) -> list[str]:
 
 
 def is_icloud_placeholder(path: Path) -> bool:
-    """Return True if path is an iCloud Drive file that has not been downloaded locally.
+    """Return True if path is a 0-byte file that isn't ready to ingest yet.
 
-    A placeholder file is 0 bytes and carries one of the iCloud xattrs that mark
-    evicted or not-yet-downloaded items.
+    Covers iCloud Drive placeholders (evicted / not-yet-downloaded items) as well as
+    files still being copied or downloaded (Finder marks these with a 'brok' FinderInfo
+    type, without any iCloud xattrs). Either way, an empty file has nothing to process.
+
+    Note: os.listxattr is Linux-only, so xattrs are deliberately not inspected here.
     """
-    import os
-
-    if path.stat().st_size != 0:
-        return False
-    icloud_attrs = {"com.apple.icloud.itemName", "com.apple.CloudDocs.item-info"}
-    try:
-        return bool(set(os.listxattr(str(path))) & icloud_attrs)
-    except OSError:
-        return False
+    return path.stat().st_size == 0
 
 
 def remove_finder_tags_with_prefix(file_path: Path, prefix: str) -> bool:
