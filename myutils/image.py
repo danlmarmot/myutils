@@ -47,6 +47,7 @@ def image_set_original_filename(image_path: Path, original_filename: str) -> Non
     subprocess.run(
         [
             EXIFTOOL,
+            "-m",  # don't fail on minor metadata errors
             "-overwrite_original",
             f"-OriginalFileName={original_filename}",
             str(image_path),
@@ -116,6 +117,7 @@ def exif_get_dimensions(exif_data: dict) -> tuple[int, int] | None:
             or exif_data.get("EXIF:ImageWidth")  # Sony-RX100M6
             or exif_data.get("EXIF:ExifImageWidth")  # PNG screenshots with EXIF
             or exif_data.get("PNG:ImageWidth")  # PNG without EXIF block
+            or exif_data.get("GIF:ImageWidth")
             or 0
         ),
         int(
@@ -124,6 +126,7 @@ def exif_get_dimensions(exif_data: dict) -> tuple[int, int] | None:
             or exif_data.get("EXIF:ImageHeight")
             or exif_data.get("EXIF:ExifImageHeight")
             or exif_data.get("PNG:ImageHeight")  # PNG without EXIF block
+            or exif_data.get("GIF:ImageHeight")
             or 0
         ),
     )
