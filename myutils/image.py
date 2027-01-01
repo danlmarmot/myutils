@@ -118,6 +118,7 @@ def exif_get_dimensions(exif_data: dict) -> tuple[int, int] | None:
             or exif_data.get("EXIF:ExifImageWidth")  # PNG screenshots with EXIF
             or exif_data.get("PNG:ImageWidth")  # PNG without EXIF block
             or exif_data.get("GIF:ImageWidth")
+            or exif_data.get("RIFF:ImageWidth")  # WebP
             or 0
         ),
         int(
@@ -127,6 +128,7 @@ def exif_get_dimensions(exif_data: dict) -> tuple[int, int] | None:
             or exif_data.get("EXIF:ExifImageHeight")
             or exif_data.get("PNG:ImageHeight")  # PNG without EXIF block
             or exif_data.get("GIF:ImageHeight")
+            or exif_data.get("RIFF:ImageHeight")  # WebP
             or 0
         ),
     )
@@ -183,6 +185,7 @@ def exif_set_datetime(image_file: Path, dt: datetime, timeout: int = 2) -> bool:
         # Build exiftool command
         cmd = [
             EXIFTOOL,
+            "-m",  # don't fail on minor metadata errors
             f"-DateTimeOriginal={dt_str}",
             f"-SubSecTimeOriginal={subsec_str}",
         ]
