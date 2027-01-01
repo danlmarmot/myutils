@@ -164,6 +164,38 @@ def image_has_capture_one_color_label(
     return label.lower() == color.lower()
 
 
+def image_get_capture_one_color_labels(
+    image_files: list[Path], batch_size: int = 200, timeout: int = 120
+) -> dict[Path, str]:
+    """Return {file: color label} for many files, with "" for no label.
+
+    Much faster than image_has_capture_one_color_label for each, as exiftool starts once per batch.
+    Files that couldn't be read are left out.
+    """
+    labels: dict[Path, str] = {}
+    for start in range(0, len(image_files), batch_size):
+        batch = {str(f): f for f in image_files[start : start + batch_size]}
+        try:
+            result = subprocess.run(
+                [EXIFTOOL, "-j", "-G", "-FileType", "-XMP:Label", "-@", "-"],
+                input="\n".join(batch),
+                capture_output=True,
+                text=True,
+                check=False,
+                timeout=timeout,
+            )
+            # The exit status covers the whole batch, so look at each file's own result
+            entries = json.loads(result.stdout or "[]")
+        except (OSError, ValueError, subprocess.TimeoutExpired) as e:
+            print(f"Error reading color labels for {len(batch)} files: {e}", file=sys.stderr)
+            continue
+        for entry in entries:
+            image_file = batch.get(entry.get("SourceFile"))
+            if image_file is not None and entry.get("File:FileType"):
+                labels[image_file] = str(entry.get("XMP:Label") or "").strip()
+    return labels
+
+
 def exif_set_datetime(image_file: Path, dt: datetime, timeout: int = 2) -> bool:
     """Set DateTimeOriginal on a given image file using exiftool.
 
