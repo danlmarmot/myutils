@@ -165,7 +165,10 @@ def image_has_capture_one_color_label(
 
 
 def exif_set_datetime(image_file: Path, dt: datetime, timeout: int = 2) -> bool:
-    """Set DateTimeOriginal on a given image file using exiftool."""
+    """Set DateTimeOriginal on a given image file using exiftool.
+
+    Returns False if it couldn't be set. Raises subprocess.TimeoutExpired if exiftool is too slow.
+    """
 
     try:
         dt_str = dt.strftime("%Y:%m:%d %H:%M:%S")
@@ -214,8 +217,10 @@ def exif_set_datetime(image_file: Path, dt: datetime, timeout: int = 2) -> bool:
             )
             return False
 
+    except subprocess.TimeoutExpired:
+        # exiftool was killed mid-write; its leftover temp file would block the next write
+        Path(f"{image_file}_exiftool_tmp").unlink(missing_ok=True)
+        raise
     except Exception as e:
         print(f"Error setting EXIF datetime: {e}", file=sys.stderr)
-        sys.exit(1)
-
-    return False
+        return False
